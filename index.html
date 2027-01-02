@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#221a2e" />
+    <title>Chaos Drafter for Magical Athlete</title>
+    <script>
+      // Set the theme before first paint (web/theme.ts takes over after load).
+      try {
+        var t = localStorage.getItem("chaos-theme");
+        var dark = t === "dark" || (t !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.dataset.theme = dark ? "dark" : "light";
+      } catch (e) {}
+    </script>
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <script type="module" crossorigin src="./assets/index-WZVJhtb_.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BiC7sFOQ.css">
+  </head>
+  <body>
+    <header class="masthead">
+      <div class="brand">
+        <div class="brand-line">
+          <span class="brand-name">Chaos Drafter</span>
+          <span class="brand-sub">for Magical Athlete</span>
+        </div>
+        <p class="brand-note">Unofficial fan tool — not affiliated with CMYK.</p>
+      </div>
+      <nav class="tabs" id="tabs" aria-label="Pages" hidden>
+        <a href="#top" data-tab="top">Top combos</a>
+        <a href="#draft" data-tab="draft">Draft</a>
+        <a href="#explore" data-tab="explore">Explore</a>
+      </nav>
+      <button type="button" class="theme-toggle" id="theme-toggle"></button>
+    </header>
+    <p class="estimate-note" id="estimate-note" hidden>Scores come from simulated races in the magsim engine, all on the Mild Mile board with no twists, so the numbers measure the racers, not the board. magsim follows its own rulings; some may differ from ours (open questions are in our rulings register, data/rulings.yaml in the project).</p>
+
+    <main>
+      <section id="top" class="page" aria-labelledby="top-title" hidden>
+        <div class="page-head">
+          <h1 id="top-title">The most chaotic line-ups</h1>
+          <p class="lede">The chaos score counts the power activity that involves other racers: powers set off by another racer's turn, and powers that move someone other than their owner. A racer that only moves itself on its own turn (Icarus's +3, Cheatah setting its die) adds nothing. It is measured in simulated races on the Mild Mile board (no twists); 100 chaos points is the most chained line-up of that size, 0 the least. Swinginess, shown next to it, is how often the lead changes and the winner comes from behind. Races where a power loop ends the race before every racer has had a second turn are left out and shown as runaway risk. Click or tap a racer to see, from the card wording, what its power does to the others there.</p>
+          <div class="filters">
+            <div class="seg seg-big" role="radiogroup" aria-label="Racers in the race" id="top-size"></div>
+            <div class="seg" role="radiogroup" aria-label="Boxes" id="top-box"></div>
+          </div>
+          <div class="filters filters-sort">
+            <span class="filter-label" id="top-sort-label">Rank by</span>
+            <div class="seg seg-small" role="radiogroup" aria-labelledby="top-sort-label" id="top-sort"></div>
+          </div>
+          <p class="hint">Some powers are optional ("I can …"). Typical: players use them half the time. The range runs from nobody ever using them (low) to everyone always using them (high). The 20 wildest line-ups for this size whose races play out (runaway risk under 20%), one per engine: the racers the chaining rests on (a loop in the card wording, racers it leans on about as much as on the top one, and copy racers with whom they copy). Under each, the best other line-ups with the same engine and different fills. Runaway line-ups are listed separately below.</p>
+        </div>
+        <ol class="lineups" id="lineups"></ol>
+        <div id="runaways"></div>
+      </section>
+
+      <section id="draft" class="page" aria-labelledby="draft-title" hidden>
+        <form class="settings" id="draft-form" autocomplete="off">
+          <h1 id="draft-title">Draft races</h1>
+          <button type="button" class="link-btn guide-jump" id="guide-jump">How to use the drafter ↓</button>
+          <details class="about" id="about-scores">
+            <summary>How the scores work</summary>
+            <p>Every score comes from thousands of simulated races on the Mild Mile board with no twists, so it measures the racers, not the board.</p>
+            <p>The simulator settles a few unclear rules its own way. When those come up, a score can be a little off.</p>
+          </details>
+          <fieldset>
+            <legend>Players</legend>
+            <div class="seg" id="f-players"></div>
+            <p class="field-note" id="f-slots"></p>
+          </fieldset>
+          <fieldset>
+            <legend>Boxes</legend>
+            <div class="seg" id="f-boxes"></div>
+          </fieldset>
+          <fieldset>
+            <legend>How to pick racers</legend>
+            <div class="seg" id="f-mode"></div>
+          </fieldset>
+          <fieldset id="f-chaos">
+            <legend>Chaos level</legend>
+            <div class="slider-row">
+              <input type="range" id="f-target" min="0" max="100" step="5" aria-label="Chaos level" aria-describedby="f-target-out" />
+              <output id="f-target-out" for="f-target"></output>
+            </div>
+            <p class="sub-legend" id="f-spread-label">Across the races</p>
+            <div class="seg" id="f-spread" role="radiogroup" aria-labelledby="f-spread-label"></div>
+            <p class="field-note" id="f-spread-note">The chaos level is the game's middle. Build up climbs 40 points around it; One wild race sets one race 30 above the rest.</p>
+          </fieldset>
+          <label class="check"><input type="checkbox" id="f-runaway" /> <span>Allow runaway line-ups <span class="field-note-inline">(races that often end in the first turn)</span></span></label>
+          <div class="form-foot">
+            <div id="stale-slot" role="status"></div>
+            <div class="actions">
+              <button type="submit" class="btn btn-primary" id="draft-go">Draft races</button>
+              <button type="button" class="btn" id="copy-link" hidden disabled>Copy link</button>
+            </div>
+            <p class="field-note" id="copy-status" role="status"></p>
+          </div>
+        </form>
+        <p class="sr" id="race-status" role="status"></p>
+        <div class="draft-main">
+        <details class="guide" id="guide">
+          <summary><span class="guide-title">How to use the drafter</span><span class="guide-hint" aria-hidden="true"></span></summary>
+          <div class="guide-body">
+            <section class="guide-sec">
+              <p>Random draws are fine, but can deal a brutal race nobody was ready for. The drafter gives you <b>consistency</b> or <b>control</b> over how the game feels.</p>
+              <ol class="guide-steps">
+                <li><b>Pick players and boxes.</b> Every race is laid out up front, with nobody in two races.</li>
+                <li><b>Pick the feel:</b> fully random, or a chaos level (low is calm, high is chain reactions) and how it spreads across the races.</li>
+                <li><b>Press Draft races.</b> Reroll any race you don't like.</li>
+              </ol>
+            </section>
+            <section class="guide-sec">
+              <h2>Suggested drafting order</h2>
+              <ul class="guide-list">
+                <li><b>Race 1:</b> roll, then snake draft in roll order. With two racers each (2–3 players), the order reverses for the second picks.</li>
+                <li><b>Later races:</b> pick in reverse order of how the racers finished; the last racer's player picks first.</li>
+              </ul>
+            </section>
+            <section class="guide-sec">
+              <h2>Reading a race</h2>
+              <dl class="guide-terms">
+                <dt>Chaos score</dt><dd>How much the powers set each other off, compared with random line-ups of the same size.</dd>
+                <dt>Swinginess</dt><dd>Lead changes and comebacks.</dd>
+                <dt>Runaway risk</dt><dd>How often a power loop ends the race before everyone has had a second turn.</dd>
+                <dt>Dots under a racer</dt><dd>What kind of power it is. Open a racer to see what its dots mean.
+                  <ul class="dot-legend"><!-- filled from web/dots.ts --></ul>
+                </dd>
+              </dl>
+              <p class="guide-note">More in <button type="button" class="link-btn" id="open-about">How the scores work</button>.</p>
+            </section>
+            <button type="button" class="btn btn-small guide-close" id="guide-close">Got it, hide this</button>
+          </div>
+        </details>
+        <div class="races" id="races"></div>
+        </div>
+      </section>
+
+      <section id="explore" class="page page-explore" hidden>
+        <aside id="panel">
+          <div class="always">
+            <div class="titlebar">
+              <h1>Chaos graph</h1>
+              <button id="panel-toggle" type="button" aria-expanded="true" aria-controls="panel-body">hide panel</button>
+            </div>
+            <form id="focus-form" autocomplete="off">
+              <label for="focus-input" class="sr">Find a racer</label>
+              <input type="search" id="focus-input" placeholder="Find a racer…" aria-describedby="search-pick" />
+            </form>
+            <p id="search-pick" aria-live="polite" hidden></p>
+            <p id="focus-status"></p>
+            <div class="focus-buttons">
+              <button id="back" type="button" disabled>Back</button>
+              <button id="show-all" type="button">Show all</button>
+            </div>
+            <p id="counts"></p>
+          </div>
+          <div id="panel-body">
+            <section id="links" hidden></section>
+            <section>
+              <h2>Show</h2>
+              <div id="fam-toggles" class="x-toggles"></div>
+              <label><input type="checkbox" id="show-broad-rest" checked /> whole network: the powers that reach every racer (the faint web)</label>
+              <label><input type="checkbox" id="show-broad" /> selected racer: the powers that reach every racer, drawn at it too (always listed)</label>
+            </section>
+            <p class="hint">Point at a racer in the whole network to light up its verbs. Click a racer to see what its power does to the others, and what theirs do to it; click a line to find it in the graph. Hover (or tap) for card text. Esc returns to all racers.</p>
+            <section>
+              <h2>Legend</h2>
+              <div id="legend"></div>
+            </section>
+            <details>
+              <summary>Racers <span class="mini"><button data-all="racers">all</button><button data-none="racers">none</button></span></summary>
+              <input type="search" id="racer-search" placeholder="filter list…" />
+              <div id="racer-list" class="checks"></div>
+            </details>
+          </div>
+        </aside>
+        <div id="cy"></div>
+        <div id="graph-popover" hidden></div>
+      </section>
+    </main>
+
+    <div id="help" role="tooltip" hidden></div>
+  </body>
+</html>
